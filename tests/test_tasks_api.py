@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -10,13 +9,6 @@ from fastapi.testclient import TestClient
 
 from taskboard54_api.main import app
 from taskboard54_api.task_store import TaskStore
-
-
-@pytest.fixture(autouse=True)
-def _fresh_store() -> Iterator[None]:
-    app.state.task_store = TaskStore()
-    yield
-    app.state.task_store = TaskStore()
 
 
 @pytest.mark.parametrize(
@@ -54,8 +46,8 @@ def test_created_at_ends_in_z(client: TestClient) -> None:
     assert response.json()["created_at"].endswith("Z")
 
 
-def test_limit_conflict_body(client: TestClient) -> None:
-    app.state.task_store = TaskStore(max_tasks=1)
+def test_limit_conflict_body(client: TestClient, database_url: str) -> None:
+    app.state.task_store = TaskStore(database_url, max_tasks=1)  # client fixture restores it
     assert client.post("/tasks", json={"title": "a"}).status_code == 201
     response = client.post("/tasks", json={"title": "b"})
     assert response.status_code == 409

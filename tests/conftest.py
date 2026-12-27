@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import psycopg
@@ -13,12 +13,6 @@ from fastapi.testclient import TestClient
 
 from taskboard54_api.main import app
 from taskboard54_api.task_store import TaskStore
-
-
-@pytest.fixture()
-def client() -> TestClient:
-    """A TestClient for the FastAPI application."""
-    return TestClient(app)
 
 
 @pytest.fixture(scope="session")
@@ -52,4 +46,30 @@ def database_url(postgres_url: str) -> str:
 @pytest.fixture()
 def task_store(database_url: str) -> TaskStore:
     """A TaskStore on the empty test database."""
-    return TaskStore(database_url)  # type: ignore[arg-type]
+    return TaskStore(database_url)
+
+
+@pytest.fixture()
+def client(task_store: TaskStore) -> Iterator[TestClient]:
+    """A TestClient on the test database (no lifespan: `with client:` runs the startup)."""
+    previous = app.state.task_store
+    app.state.task_store = task_store
+    try:
+        yield TestClient(app)
+    finally:
+        app.state.task_store = previous
+
+
+@pytest.fixture()
+def contract_send(client: TestClient) -> Callable[[str, Any], tuple[int, Any]]:
+    """Send contract cases through the client; JSON body or text."""
+
+    def send(endpoint: str, body: Any) -> tuple[int, Any]:
+        method, path = endpoint.split(" ", 1)
+        response = client.request(method, path, json=body)
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            return response.status_code, response.text
+
+    return send
