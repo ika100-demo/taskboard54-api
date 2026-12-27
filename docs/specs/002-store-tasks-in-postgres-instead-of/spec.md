@@ -1,7 +1,7 @@
 ---
 spec_id: 002-store-tasks-in-postgres-instead-of
 title: Store tasks in Postgres instead of process memory
-status: building
+status: done
 priority: P1
 shape: service-python
 parent: ika100-demo/taskboard54-gitops:001-persistent-tasks-in-postgres-and-task
@@ -188,3 +188,4 @@ cannot exceed 1000.
 - 2026-12-27 created from the system plan, with its criteria (spec 147)
 - 2026-12-27 approved
 - 2026-12-27 building
+- 2026-12-27 done
