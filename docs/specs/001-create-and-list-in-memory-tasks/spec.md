@@ -22,12 +22,12 @@ As an API caller, I want to list all tasks, so that I can see what has been reco
 
 - **AC-001.1** Given a running service, when a caller sends `POST /tasks` with JSON `{"title": "Buy milk", "due_date": "2027-01-15"}`, then the response is `201` with a JSON object holding `id` (a positive integer), `title` `"Buy milk"`, `due_date` `"2027-01-15"` and `created_at` (an ISO 8601 UTC timestamp). (smoke)
 - **AC-001.2** Given a running service, when a caller sends `POST /tasks` with only `{"title": "Call Bob"}` or with `"due_date": null`, then the response is `201` and the returned task has `due_date` `null`. (smoke)
-- **AC-001.3** Given tasks were created, when a caller sends `GET /tasks`, then the response is `200` with a JSON array of every created task, each with `id`, `title`, `due_date` and `created_at` as returned at creation, ordered by creation, oldest first; each new task gets an `id` one higher than the previous one, starting at 1. (smoke)
+- ~~**AC-001.3**~~ superseded by AC-002.3 on 2026-12-27: Given tasks were created, when a caller sends `GET /tasks`, then the response is `200` with a JSON array of every created task, each with `id`, `title`, `due_date` and `created_at` as returned at creation, ordered by creation, oldest first; each new task gets an `id` one higher than the previous one, starting at 1. (smoke)
 - **AC-001.4** Given a freshly started service with no tasks created, when a caller sends `GET /tasks`, then the response is `200` with an empty JSON array `[]`.
 - **AC-001.5** Given a running service, when a caller sends `POST /tasks` with the title missing, not a string, empty, only whitespace, or longer than 200 characters, then the response is `422` naming the `title` field, and a following `GET /tasks` does not contain a new task.
 - **AC-001.6** Given a running service, when a caller sends `POST /tasks` with a `due_date` that is not a calendar date in the form `YYYY-MM-DD` (for example `"2027-02-30"`, `"15.01.2027"` or `"2027-01-15T10:00:00"`), then the response is `422` naming the `due_date` field, and no task is stored.
 - **AC-001.7** Given 1000 tasks are stored, when a caller sends a valid `POST /tasks`, then the response is `409` with a `detail` message saying the task limit of 1000 is reached, and the list still holds 1000 tasks.
-- **AC-001.8** Given tasks were created, when the service restarts, then `GET /tasks` returns `[]` and the next created task gets `id` 1.
+- ~~**AC-001.8**~~ superseded by AC-002.2 on 2026-12-27: Given tasks were created, when the service restarts, then `GET /tasks` returns `[]` and the next created task gets `id` 1.
 
 ## Non-goals
 
@@ -64,3 +64,5 @@ As an API caller, I want to list all tasks, so that I can see what has been reco
 - 2026-12-27 approved
 - 2026-12-27 building
 - 2026-12-27 done
+- 2026-12-27 AC-001.8 superseded by AC-002.2
+- 2026-12-27 AC-001.3 superseded by AC-002.3

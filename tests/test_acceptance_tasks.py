@@ -3,32 +3,20 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from taskboard54_api.main import app
+from taskboard54_api.task_store import TaskStore
 
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|\+00:00)$")
 
 
-def _fresh_store() -> None:
-    """Give the app an empty store when the TaskStore class exists (isolation per test)."""
-    try:
-        from taskboard54_api.task_store import TaskStore
-    except ImportError:
-        return
-    app.state.task_store = TaskStore()
-
-
 @pytest.fixture(autouse=True)
-def _isolated_store() -> Iterator[None]:
-    _fresh_store()
-    yield
-    _fresh_store()
+def _isolated_store(task_store: TaskStore) -> None:
+    """Every test runs on the empty test database (the conftest `client` uses it)."""
 
 
 def _post(client: TestClient, body: Any) -> Any:
@@ -141,17 +129,3 @@ def test_task_limit_of_1000(client: TestClient) -> None:  # AC-001.7
     listing = client.get("/tasks")
     assert listing.status_code == 200
     assert len(listing.json()) == 1000
-
-
-def test_restart_loses_tasks_and_restarts_ids(client: TestClient) -> None:  # AC-001.8
-    first = _post(client, {"title": "before restart"})
-    assert first.status_code == 201
-    assert len(client.get("/tasks").json()) == 1
-
-    from taskboard54_api.task_store import TaskStore
-
-    app.state.task_store = TaskStore()  # simulate a restart
-    assert client.get("/tasks").json() == []
-    again = _post(client, {"title": "after restart"})
-    assert again.status_code == 201
-    assert again.json()["id"] == 1
