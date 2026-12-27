@@ -10,6 +10,7 @@ tasks:
     covers: []
     parallel_safe: true
     depends_on: []
+    done: true
   - id: t4
     title: Document DATABASE_URL and the test database
     files: [docs/env-vars.md, docs/project-notes.md]
