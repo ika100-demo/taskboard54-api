@@ -47,7 +47,10 @@ def test_create_task_with_due_date(client: TestClient) -> None:  # AC-001.1
     assert body["title"] == "Buy milk"
     assert body["due_date"] == "2027-01-15"
     assert ISO_UTC.match(body["created_at"])
-    assert datetime.fromisoformat(body["created_at"].replace("Z", "+00:00")).utcoffset().total_seconds() == 0
+    created = datetime.fromisoformat(body["created_at"].replace("Z", "+00:00"))
+    offset = created.utcoffset()
+    assert offset is not None
+    assert offset.total_seconds() == 0
 
 
 def test_unknown_fields_are_ignored(client: TestClient) -> None:  # AC-001.1

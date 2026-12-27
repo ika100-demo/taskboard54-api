@@ -26,7 +26,8 @@ def _request(base: str, method: str, path: str, body: Any = None) -> tuple[int, 
 @pytest.mark.writes
 def test_smoke_create_task_with_due_date(smoke_base_url: str) -> None:  # AC-001.1
     title = f"smoke-{uuid.uuid4()}"
-    status, body = _request(smoke_base_url, "POST", "/tasks", {"title": title, "due_date": "2027-01-15"})
+    payload = {"title": title, "due_date": "2027-01-15"}
+    status, body = _request(smoke_base_url, "POST", "/tasks", payload)
     assert status == 201
     assert isinstance(body["id"], int) and body["id"] > 0
     assert body["title"] == title
