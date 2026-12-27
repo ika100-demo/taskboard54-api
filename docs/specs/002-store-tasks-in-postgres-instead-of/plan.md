@@ -31,6 +31,7 @@ tasks:
     covers: [AC-002.5, AC-002.6, AC-002.7]
     parallel_safe: true
     depends_on: [t2]
+    done: true
 ---
 
 # Plan — 002 Store tasks in Postgres instead of process memory

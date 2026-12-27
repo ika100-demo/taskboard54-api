@@ -6,12 +6,14 @@ import re
 from datetime import date, datetime
 from typing import Annotated, Any
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from .task_store import MAX_TASKS, TaskLimitReachedError, TaskStore
+from .task_store import MAX_TASKS, StorageUnavailableError, TaskLimitReachedError, TaskStore
 
 router = APIRouter()
+log = structlog.get_logger(__name__)
 
 _DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
@@ -30,6 +32,8 @@ class TaskCreate(BaseModel):
     def _title_not_blank(cls, value: str) -> str:
         if value.strip() == "":
             raise ValueError("title must not be blank")
+        if "\x00" in value:
+            raise ValueError("title must not contain NUL characters")
         return value
 
     @field_validator("due_date", mode="before")
@@ -52,18 +56,28 @@ class TaskOut(BaseModel):
 StoreDep = Annotated[TaskStore, Depends(get_task_store)]
 
 
+def _unavailable(exc: Exception) -> HTTPException:
+    log.warning("task_storage_unavailable", error=type(exc).__name__)
+    return HTTPException(status_code=503, detail="Task storage is unavailable")
+
+
 @router.post("/tasks", status_code=201, response_model=TaskOut)
 def create_task(payload: TaskCreate, store: StoreDep) -> TaskOut:
     try:
         task = store.add(payload.title, payload.due_date)
     except TaskLimitReachedError:
         raise HTTPException(status_code=409, detail=f"Task limit of {MAX_TASKS} reached") from None
+    except StorageUnavailableError as exc:
+        raise _unavailable(exc) from None
     return TaskOut(id=task.id, title=task.title, due_date=task.due_date, created_at=task.created_at)
 
 
 @router.get("/tasks", response_model=list[TaskOut])
 def list_tasks(store: StoreDep) -> list[TaskOut]:
+    try:
+        tasks = store.list()
+    except StorageUnavailableError as exc:
+        raise _unavailable(exc) from None
     return [
-        TaskOut(id=t.id, title=t.title, due_date=t.due_date, created_at=t.created_at)
-        for t in store.list()
+        TaskOut(id=t.id, title=t.title, due_date=t.due_date, created_at=t.created_at) for t in tasks
     ]
