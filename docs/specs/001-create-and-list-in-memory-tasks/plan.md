@@ -10,6 +10,7 @@ tasks:
     covers: [AC-001.3, AC-001.7, AC-001.8]
     parallel_safe: true
     depends_on: []
+    done: true
   - id: t2
     title: Add POST/GET /tasks router with validation and wire it into the app
     files: [src/taskboard54_api/tasks_api.py, src/taskboard54_api/main.py, tests/test_tasks_api.py]
