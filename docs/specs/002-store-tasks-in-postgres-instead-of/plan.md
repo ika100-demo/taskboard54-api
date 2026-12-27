@@ -24,6 +24,7 @@ tasks:
     covers: [AC-002.1, AC-002.2, AC-002.3, AC-002.4, AC-002.5, AC-002.6, AC-002.7]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t3
     title: Answer 503 on storage outage and refuse NUL in titles
     files: [src/taskboard54_api/tasks_api.py, tests/test_tasks_api_storage.py]
