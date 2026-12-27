@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import socket
 import threading
 import time
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import pytest
@@ -216,6 +218,85 @@ def test_503_when_database_does_not_answer_within_5_seconds(  # AC-002.5
     assert response.json() == UNAVAILABLE
     assert elapsed < 9
     assert _count(database_url) == 0
+
+
+@pytest.fixture()
+def silent_db_url(database_url: str) -> Iterator[str]:
+    """A URL to a socket that accepts connections and never replies (a hung database)."""
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(64)
+    accepted: list[socket.socket] = []
+    stop = threading.Event()
+
+    def accept_and_stay_silent() -> None:
+        listener.settimeout(0.2)
+        while not stop.is_set():
+            try:
+                client, _ = listener.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            accepted.append(client)
+
+    thread = threading.Thread(target=accept_and_stay_silent, daemon=True)
+    thread.start()
+    parts = urlsplit(database_url)
+    userinfo = parts.netloc.rpartition("@")[0]
+    port = listener.getsockname()[1]
+    netloc = f"{userinfo}@127.0.0.1:{port}" if userinfo else f"127.0.0.1:{port}"
+    try:
+        yield urlunsplit(parts._replace(netloc=netloc))
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+        listener.close()
+        for client in accepted:
+            client.close()
+
+
+@pytest.fixture()
+def hung_api(silent_db_url: str) -> Iterator[TestClient]:
+    previous = app.state.task_store
+    app.state.task_store = TaskStore(silent_db_url)  # type: ignore[arg-type]
+    try:
+        yield TestClient(app)
+    finally:
+        app.state.task_store = previous
+
+
+def test_get_tasks_503_when_database_accepts_but_never_answers(  # AC-002.5
+    hung_api: TestClient,
+) -> None:
+    started = time.monotonic()
+    response = hung_api.get("/tasks")
+    elapsed = time.monotonic() - started
+    assert response.status_code == 503
+    assert response.json() == UNAVAILABLE
+    assert elapsed < 9
+
+
+def test_post_tasks_503_when_database_accepts_but_never_answers(  # AC-002.5
+    hung_api: TestClient,
+) -> None:
+    started = time.monotonic()
+    response = _post(hung_api, {"title": "hung"})
+    elapsed = time.monotonic() - started
+    assert response.status_code == 503
+    assert response.json() == UNAVAILABLE
+    assert elapsed < 9
+
+
+def test_ready_503_when_database_accepts_but_never_answers(  # AC-002.5
+    hung_api: TestClient,
+) -> None:
+    started = time.monotonic()
+    response = hung_api.get("/ready")
+    elapsed = time.monotonic() - started
+    assert response.status_code == 503
+    assert elapsed < 9
+    assert hung_api.get("/health").status_code == 200
 
 
 def test_service_recovers_when_the_database_is_back(  # AC-002.6
