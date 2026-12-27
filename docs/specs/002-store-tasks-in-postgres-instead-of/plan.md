@@ -17,6 +17,7 @@ tasks:
     covers: []
     parallel_safe: true
     depends_on: []
+    done: true
   - id: t2
     title: Postgres-backed TaskStore, test database fixtures and app wiring with database readiness
     files: [src/taskboard54_api/task_store.py, src/taskboard54_api/main.py, tests/conftest.py, tests/test_task_store.py, tests/test_tasks_api.py]

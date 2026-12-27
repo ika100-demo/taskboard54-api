@@ -18,3 +18,9 @@ Configuration is read exclusively from environment variables. Defaults below are
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | _(project name)_ | Resource attributes; set by the observability setting of the environment. |
 | `OTLP_ENDPOINT` | _(unset)_ | Legacy gRPC endpoint (kept for compatibility); prefer the standard variables. |
 | `METRICS_PORT` | `8080` | Port serving `/metrics` (same as the main HTTP port unless overridden). |
+
+## Storage
+
+| Variable | Default | Description |
+|---|---|---|
+| `DATABASE_URL` | _(unset — `/ready` and `/tasks` answer `503`)_ | libpq URL of the Postgres database that stores the tasks, e.g. `postgresql://<host>:5432/<db>`; injected by the system's `uses: postgres`. The `tasks` table is created at startup. The connect timeout (3 s) and the statement timeout (5 s) are fixed in code. |
